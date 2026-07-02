@@ -40,7 +40,7 @@ genai.configure(api_key=os.environ.get("GOOGLE_API_KEY"))
 generation_config = genai.GenerationConfig(
   stop_sequences = None,
   temperature=0.1,
-  max_output_tokens=90,
+  max_output_tokens=1024,
 )
 
 MODEL="gpt-4o"
@@ -127,13 +127,13 @@ class LlmSimpleAgent:
     def __init__(self, agent_id, shared_model, max_inventory_capacity, agent_type, include_max_inventory_capacity, max_ordering_capacity, use_tool, bullwhip_boolean):
                 
         self.agent_id = agent_id
-        self.tokenizer = shared_model['tokenizer']
+        self.tokenizer = shared_model['tokenizer'] or tiktoken.get_encoding("cl100k_base")
         self.device = shared_model['device']
         #For llama3 implementation:
         self.model = shared_model['model']
         #For google API
         #print("os.environ[GEMINI_API_KEY]", os.environ["GEMINI_API_KEY"])
-        self.model = genai.GenerativeModel("gemini-1.5-pro-latest") #or: gemini-1.5-flash
+        self.model = genai.GenerativeModel("gemini-2.5-flash") #("gemini-1.5-pro-latest") #or: gemini-1.5-flash
         self.max_inventory_capacity = max_inventory_capacity
         self.agent_type = agent_type
         self.max_ordering_capacity = max_ordering_capacity

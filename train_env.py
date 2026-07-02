@@ -110,8 +110,9 @@ if __name__ == "__main__":
     #model_name = "google/gemma-2-9b-it"
     #model_name = "meta-llama/Meta-Llama-3-8B-Instruct"
     #model_name = "albert/albert-base-v2"
-    # HuggingFace model loading skipped for heuristic runs (model not used by HeuristicAgent)
-    shared_model = {'model': None, 'tokenizer': None, 'device': device}
+    cache_dir_2 = "./cache_dir/llama-128k/model_cache"
+    tokenizer = AutoTokenizer.from_pretrained(cache_dir_2)
+    shared_model = {'model': None, 'tokenizer': tokenizer, 'device': device}
 
     #Unnecessary for now:
     if all_args.cuda_deterministic:

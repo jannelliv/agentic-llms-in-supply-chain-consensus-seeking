@@ -110,7 +110,7 @@ include_max_inventory_capacity = False #Kept this fixed to FALSE during all expe
 
 prev_demand_obs = 30  
 
-use_tool_llm = True #whether the LLM agent use the tool or not
+use_tool_llm = False #whether the LLM agent use the tool or not
 
 bullwhip_boolean = False # If this is set to False, we focus on the global costs metric
 
@@ -803,7 +803,7 @@ class Runner(object):
 
     def run(self, shared_model):
 
-        agent_types = ["heuristic"]
+        agent_types = ["llm"] #heuristic
 
         all_cumulative_global_costs = {}
 
