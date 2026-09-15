@@ -639,6 +639,9 @@ class Runner(object):
         global bullwhip_boolean
         bullwhip_boolean = self.all_args.bullwhip
 
+        global communication_boolean
+        communication_boolean = (self.all_args.algorithm_name == "communication")
+
         #self.envs = config['envs']
 
         self.eval_envs = config['eval_envs']
@@ -651,7 +654,7 @@ class Runner(object):
 
         self.observation_cache = {i: [] for i in range(self.num_agents)}
 
-        self.observation_directory = "/home/scail/Documents/GitHub/llm-powered-agent-network/"
+        self.observation_directory = "./"
 
 
 
@@ -803,7 +806,12 @@ class Runner(object):
 
     def run(self, shared_model):
 
-        agent_types = ["llm"] #heuristic
+        if self.algorithm_name == "communication":
+            agent_types = ["convo_type_2"]
+        elif self.algorithm_name == "heuristic":
+            agent_types = ["heuristic_with_tool"]
+        else:
+            agent_types = ["llm"]
 
         all_cumulative_global_costs = {}
 
@@ -1090,32 +1098,6 @@ class Runner(object):
                         logger.info(f"Starting Graph for Conversation between Agent {agent_id} and Agent {agent_id + 1}")
 
                         app = create_conversation_graph(n_agents, agent_id, actual_observations.tolist(), num_iter, communication_boolean, messages_simple, summariesx)
-
-                       
-
-                        png_data = app.get_graph().draw_mermaid_png()
-
-                        output_path = os.path.join(os.getcwd(), 'output_image.png')
-
-                        try:
-
-                            with open(output_path, 'wb') as f:
-
-                                f.write(png_data)
-
-                            print(f"Image saved at {output_path}")
-
-   
-
-                            os.system(f'code {output_path}')
-
-
-
-                        except Exception as e:
-
-                            print(f"An error occurred: {e}")
-
-                       
 
                         initial_state = AgentState(metadata={}) #was: AgentState(messages=[], summaries={})
 

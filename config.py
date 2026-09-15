@@ -10,11 +10,9 @@ def get_config():
 
     # prepare parameters
     parser.add_argument("--algorithm_name", type=str,
-                        default='llm', choices=["happo", "heuristic", "llm", "communication"])
+                        default='heuristic', choices=["heuristic", "llm", "communication"])
     parser.add_argument('--scenario_name', type=str, 
                         default='Ineventory Management', help="Which scenario to run on")
-    parser.add_argument("--num_landmarks", type=int, 
-                        default=3)
     parser.add_argument('--num_agents', type=int, 
                         default=3, help="number of players") #default was 3
     parser.add_argument('--n_gpus', type=int, 
@@ -50,8 +48,6 @@ def get_config():
     parser.add_argument("--user_name", type=str, 
                         default='marl',help="[for wandb usage], to specify user's name for simply collecting training data.")
     #added:
-    parser.add_argument('--heuristic', action='store_true', default=False,
-                    help='Use the heuristic agent instead of the RL agent')
     parser.add_argument('--bullwhip', action='store_true', default=False,
                     help='Optimize for bullwhip effect reduction; if not set, optimizes for global costs')
 

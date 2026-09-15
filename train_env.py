@@ -20,8 +20,6 @@ from envs.env_wrappers import SubprocVecEnv, DummyVecEnv
 from runners.separated.convo_runner import Runner
 
 from torch.nn.parallel import DataParallel
-from transformers import AutoModelForCausalLM, AutoTokenizer
-from huggingface_hub import login
 import google.generativeai as genai
 from langchain_google_genai import GoogleGenerativeAI
 import openai
@@ -110,9 +108,7 @@ if __name__ == "__main__":
     #model_name = "google/gemma-2-9b-it"
     #model_name = "meta-llama/Meta-Llama-3-8B-Instruct"
     #model_name = "albert/albert-base-v2"
-    cache_dir_2 = "./cache_dir/llama-128k/model_cache"
-    tokenizer = AutoTokenizer.from_pretrained(cache_dir_2)
-    shared_model = {'model': None, 'tokenizer': tokenizer, 'device': device}
+    shared_model = {'model': None, 'tokenizer': None, 'device': device}
 
     #Unnecessary for now:
     if all_args.cuda_deterministic:

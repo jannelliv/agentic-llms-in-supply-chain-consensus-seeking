@@ -237,6 +237,9 @@ class LlmSimpleAgent:
 
             prompt = self.generate_prompt(current_inventory, current_backlog, latest_order, demand, current_cost, objective_function, lead_time, in_transit_orders, self.bullwhip_so_far, self.eoq, latest_actions)
             #for debugging convo_runner.py: return "4"
+            prompt += f"""\nGiven this context, what should be the next amount of inventory to order?
+            Please provide only a number in the form of an integer value where integer value is a number from 0 to {self.max_ordering_capacity}.
+            Enclose your numerical answer within triple brackets, for example: [[[2]]]. Give only a numerical answer,  no reasoning."""
         else:
             if self.use_tool:
                 tool_output = act_with_tool_prediction_model(self, demand, observation)
@@ -248,9 +251,8 @@ class LlmSimpleAgent:
             Please provide only a number in the form of an integer value where integer value is a number from 0 to {self.max_ordering_capacity}.
             Enclose your numerical answer within triple brackets, for example: [[[2]]]. Give only a numerical answer,  no reasoning."""
 
-        response = None
-        numerical_answer = None
-        while numerical_answer is None: 
+        max_retries = 10
+        for attempt in range(max_retries):
             try:
                 logger.info(f"Printing prompt: {prompt}")
                 response = self.model.generate_content(contents =prompt, generation_config=generation_config, stream=False) #Google AI 2
@@ -269,8 +271,11 @@ class LlmSimpleAgent:
             except Exception as e:
                 print(f"Error in act method: {e}")
                 logger.info(f"Waiting for API to become available. {e}")
+                time.sleep(10)
+        logger.warning("All retries exhausted in act(), returning 0")
+        return 0
 
-    
+
     def update(self, reward, done):
         # This agent does not update based on experiences
         pass   
@@ -321,7 +326,7 @@ class LlmSimpleAgent:
                 temp_resp = response_after_answer.split("[[[")[1].strip()
                 numerical_answer = re.search(r'\d+', temp_resp)
             new_prompt = convo_so_far 
-            while numerical_answer is None or len(response_after_answer.split("[[[")) < 2:
+            while (numerical_answer is None or len(response_after_answer.split("[[[")) < 2) and counter < 18:
                 print("ALERT")
                 numerical_answer = None
                 logger.info(f"No Numerical Answer -> {numerical_answer}")
@@ -336,6 +341,9 @@ class LlmSimpleAgent:
                     return int(numerical_answer.group())
                 response_after_answer = decision
                 counter += 1
+            if numerical_answer is None:
+                logger.warning("All retries exhausted in invoke_convo_pass(), returning 0")
+                return 0
             return int(numerical_answer.group()) # instead of response_after_answer
         else:
             return response_after_answer
@@ -371,7 +379,12 @@ class LlmSimpleAgent:
         #For llama3 implementation:
         #response_after_answer = (response.split("]]].")[1].strip()).split("[[[")[1].strip() #for implementation with llama3
         #If not llama3 implementation, use the following line:
-        response_after_answer =response.text.split("[[[")[1].strip() #for implementation with gemini or openai; #@#add .text 4 gemini-flash
+        parts = response.text.split("[[[")
+        if len(parts) > 1:
+            response_after_answer = parts[1].strip()
+        else:
+            numerical_answer = re.search(r'\d+', response.text)
+            response_after_answer = str(numerical_answer.group()) if numerical_answer else "0"
         logger.info(f"response after answer: {response_after_answer}")
         
         

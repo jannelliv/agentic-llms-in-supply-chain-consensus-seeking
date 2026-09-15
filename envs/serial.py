@@ -97,18 +97,18 @@ class Env(object):
         # Define the member variables you need here.
         # The following three memeber variables must be defined
         self.passed_args = passed_args #added by me
-        self.agent_num = LEVEL_NUM
+        self.agent_num = passed_args.num_agents
         self.obs_dim = OBS_DIM
-        self.action_dim = ACTION_DIM 
+        self.action_dim = ACTION_DIM
 
         self.inventory = []
         self.backlog = []
         self.order = []
         self.cur_demmand_1 = []
         self.cur_demmand = []
-        self.record_act_sta = [[] for i in range(LEVEL_NUM)]
-        self.eval_episode_len = EPISODE_LEN
-        self.episode_max_steps = EPISODE_LEN
+        self.record_act_sta = [[] for i in range(self.agent_num)]
+        self.eval_episode_len = passed_args.episode_length
+        self.episode_max_steps = passed_args.episode_length
 
         # changed global variables to passed args
         self.H = H
@@ -148,13 +148,13 @@ class Env(object):
         self.step_num = 0
         print("EPisode length:", str(self.eval_episode_len))
         
-        self.backlog = [0 for i in range(LEVEL_NUM)] 
-        self.action_history = [[] for i in range(LEVEL_NUM)]
+        self.backlog = [0 for i in range(self.agent_num)]
+        self.action_history = [[] for i in range(self.agent_num)]
         self.train = train
         self.normalize = normalize
-        self.level_num = LEVEL_NUM
-        self.inventory = [S_I for i in range(LEVEL_NUM)]
-        self.order = [[S_O for i in range(LEAD_TIME)] for j in range(LEVEL_NUM)]
+        self.level_num = self.agent_num
+        self.inventory = [S_I for i in range(self.agent_num)]
+        self.order = [[S_O for i in range(LEAD_TIME)] for j in range(self.agent_num)]
 
         self.cumulative_global_cost = 0
         self.cumulative_local_costs = [0 for _ in range(self.agent_num)]
@@ -418,21 +418,21 @@ class Env(object):
         
 
         if((self.train == False) and (self.step_num == self.eval_episode_len-1)):
-            for k in range(LEVEL_NUM):
+            for k in range(self.agent_num):
                 if(np.mean(self.action_history[k]) < 1e-6):
                     self.record_act_sta[k].append(0)
                 else:
                     self.record_act_sta[k].append(np.std(self.action_history[k])/np.mean(self.action_history[k]))
                 #print(f"self.record_act_sta[k] for k={k}", self.record_act_sta[k])
                 logger.info(f"self.record_act_sta[k] for k={k}:  {str(self.record_act_sta[k])}")
-        
+
         #below: deleted condition for " and (self.eval_index == 0) and"
         if((self.train == False) and (self.step_num == self.eval_episode_len-1)):
             self.eval_bw_res = []
-            for i in range(LEVEL_NUM): #averaging the bullwhip effect to aggregate it for each echelon
+            for i in range(self.agent_num): #averaging the bullwhip effect to aggregate it for each echelon
                 self.eval_bw_res.append(np.mean(self.record_act_sta[i]))
             print("self.eval_bw_res: ", self.eval_bw_res)
-            self.record_act_sta = [[] for i in range(LEVEL_NUM)]
+            self.record_act_sta = [[] for i in range(self.agent_num)]
 
         return rewards
 
