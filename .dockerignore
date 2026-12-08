@@ -1,8 +1,0 @@
-.git
-*.log
-temp
-wandb
-vjenv
-*.json
-cache_dir
-*.pyc
