@@ -18,7 +18,7 @@ This repository provides a framework for **LLM-powered multi-agent consensus-see
 
 ## Foundation
 
-This repository builds on an underlying **multi-agent reinforcement learning (MARL) supply chain environment** that provides the simulation core: the serial and network supply chain environments (`envs/`), the HAPPO-based RL infrastructure (`algorithms/happo_trainer.py`, `algorithms/actor_critic.py`, `algorithms/happo_policy.py`, `algorithms/utils/`, `utils/`), and the base runner scaffolding. The original MARL environment was designed for training neural RL agents in supply chain settings.
+This repository builds on the **multi-agent reinforcement learning (MARL) supply chain environment** of [Liu et al., *Multi-Agent Deep Reinforcement Learning for Multi-Echelon Inventory Management*](https://doi.org/10.1177/10591478241305863), originally designed for training neural RL agents in supply chain settings. This release keeps only its serial supply chain environment (`envs/`); the RL training code is not used by the LLM experiments and has been removed.
 
 The **LLM consensus-seeking framework** is built on top of this foundation and is the primary contribution of this work. The key files of the LLM framework are:
 
@@ -27,22 +27,24 @@ The **LLM consensus-seeking framework** is built on top of this foundation and i
 | `runners/separated/convo_runner.py` | Main simulation runner orchestrating multi-agent conversations with LangGraph |
 | `algorithms/LlmSimpleAgent.py` | LLM agent implementations and tool invocations |
 | `algorithms/HeuristicAgent.py` | Heuristic policy agents used as hard and soft baselines |
-| `prompts/bw_prompts.py` | Prompt templates for the bullwhip effect minimization use case |
-| `prompts/costs_prompts.py` | Prompt templates for the cost minimization use case |
+| `prompts/bw_prompts.py` | Prompt templates for the bullwhip effect minimisation use case |
+| `prompts/costs_prompts.py` | Prompt templates for the cost minimisation use case |
 | `train_env.py` | Main entry point (adapted from the MARL base) |
 
 ## Installation
 
 ### Prerequisites
-- Python 3.9–3.11
+- Python 3.11 (tested)
 - A Google Gemini API key
+
+The paper's experiments were run with Gemini 1.5 Flash and Pro, which are no longer available (see [LLM Configuration](#llm-configuration)).
 
 ### Setup
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/jannelliv/llm-powered-agent-network.git
-   cd llm-powered-agent-network
+   git clone https://github.com/jannelliv/agentic-llms-in-supply-chain-consensus-seeking.git
+   cd agentic-llms-in-supply-chain-consensus-seeking
    ```
 
 2. **Create a virtual environment:**
@@ -58,14 +60,14 @@ The **LLM consensus-seeking framework** is built on top of this foundation and i
 
 4. **Configure API keys:**
 
-   Create a `.env` file in the project root:
+   Copy `.env.example` to `.env` in the project root and add your key:
    ```
    GOOGLE_API_KEY=your_google_api_key_here
    ```
 
 ## Quick Start
 
-Run an experiment with default settings:
+Run an experiment with default settings (the demand forecasting tool baseline, which needs no LLM or API key):
 
 ```bash
 python train_env.py
@@ -77,12 +79,12 @@ Each experiment targets one of two objectives, controlled by the `--bullwhip` fl
 - **Global costs** (default): minimise total holding, backlog, and ordering costs across all agents.
 - **Bullwhip effect** (`--bullwhip`): minimise order variability amplification across the supply chain.
 
-**Heuristic baseline — costs objective:**
+**Heuristic baseline (demand forecasting tool) — costs objective:**
 ```bash
 python train_env.py --algorithm_name heuristic --experiment_name heuristic-costs --num_agents 3
 ```
 
-**Heuristic baseline — bullwhip objective:**
+**Heuristic baseline (EOQ tool) — bullwhip objective:**
 ```bash
 python train_env.py --algorithm_name heuristic --experiment_name heuristic-bullwhip --num_agents 3 --bullwhip
 ```
@@ -97,62 +99,53 @@ python train_env.py --algorithm_name llm --experiment_name llm-costs --num_agent
 python train_env.py --algorithm_name llm --experiment_name llm-bullwhip --num_agents 3 --bullwhip
 ```
 
-**Communicating LLM agents (consensus-seeking) — costs objective:**
+**Negotiation + tool (consensus-seeking) — costs objective:**
 ```bash
-python train_env.py --algorithm_name communication --experiment_name convo-costs --num_agents 3
+python train_env.py --algorithm_name communication --use_tool --experiment_name convo-costs --num_agents 3
 ```
 
-**Communicating LLM agents (consensus-seeking) — bullwhip objective:**
+**Negotiation + tool (consensus-seeking) — bullwhip objective:**
 ```bash
-python train_env.py --algorithm_name communication --experiment_name convo-bullwhip --num_agents 3 --bullwhip
+python train_env.py --algorithm_name communication --use_tool --experiment_name convo-bullwhip --num_agents 3 --bullwhip
 ```
 
 Each run writes its log to `run_logs/<experiment_name>-<timestamp>.log`. Override the path with `--log_file <path>`.
+The final global cost and bullwhip effect are appended to `results/MyEnv/Inventory Management/<algorithm_name>/<experiment_name>/seed_results.txt`.
 
 ## Project Structure
 
 ```
-llm-powered-agent-network/
+agentic-llms-in-supply-chain-consensus-seeking/
 │
 │  # ── LLM consensus-seeking framework (primary contribution) ──────────────
 ├── train_env.py              # Main entry point
+├── config.py                 # Command-line options
 ├── runners/
 │   └── separated/
 │       └── convo_runner.py   # Multi-agent conversation runner (LangGraph)
 │
 ├── algorithms/
 │   ├── LlmSimpleAgent.py     # LLM agent with tool invocations
-│   ├── HeuristicAgent.py     # Heuristic policy baselines
-│   └── SimpleConvoAgent.py   # Conversation-capable agent wrapper
+│   └── HeuristicAgent.py     # Heuristic policy baselines
 │
 ├── prompts/
-│   ├── bw_prompts.py         # Bullwhip effect minimization prompts
-│   └── costs_prompts.py      # Cost minimization prompts
+│   ├── bw_prompts.py         # Bullwhip effect minimisation prompts
+│   └── costs_prompts.py      # Cost minimisation prompts
 │
 ├── tools/
-│   └── forecasting_tools.py  # Demand forecasting tools
+│   └── forecasting_tools.py  # Demand forecasting tool
 │
-│  # ── Underlying MARL supply chain environment ──────────────────────────
+│  # ── Underlying supply chain environment ───────────────────────────────
 ├── envs/
 │   ├── serial.py             # 3-tier serial supply chain environment
-│   ├── net_2x3.py            # 2x3 network topology environment
-│   ├── env_wrappers.py       # Gym-compatible environment wrappers
-│   └── generator.py          # Demand generation (Merton Jump Diffusion)
-│
-├── algorithms/
-│   ├── happo_trainer.py      # HAPPO RL trainer
-│   ├── actor_critic.py       # Actor-critic network
-│   ├── happo_policy.py       # HAPPO policy
-│   └── utils/                # Neural network utilities
-│
-├── utils/                    # General utilities (replay buffer, value norm, etc.)
+│   └── env_wrappers.py       # Wrapper used by the runner
 │
 │  # ── Data & results ───────────────────────────────────────────────────
-├── config.py                 # Configuration and argument parsing
 ├── requirements.txt          # Python dependencies
 ├── test_data/
-│   └── test_demand_merton/   # Pre-generated Merton demand sequences
-└── run_logs/                 # Folder for experiment logs 
+│   └── test_demand_merton/   # Pre-generated Merton demand sequences (run 13 is used)
+├── run_logs/                 # Run logs (created on first run)
+└── results/                  # seed_results.txt per experiment (created on first run)
 ```
 
 ## Configuration
@@ -161,15 +154,24 @@ Key parameters in `config.py`:
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `--algorithm_name` | `heuristic` | Agent type: `heuristic`, `llm`, `communication`, `happo` |
-| `--bullwhip` | `False` | Optimize for bullwhip effect; omit to optimize for global costs |
+| `--algorithm_name` | `heuristic` | `heuristic` (tool output used directly as the order), `heuristic_ss` ((S,s) policy), `heuristic_chen` (Chen et al. 2000), `llm` (standalone LLM agents), `communication` (communicating LLM agents) |
+| `--bullwhip` | `False` | Optimise for bullwhip effect; omit to optimise for global costs |
+| `--use_tool` | `False` | LLM agents use the tool (demand forecast for costs, EOQ for bullwhip). In negotiation runs, a line with the EOQ / predicted demand is shared even without it (in cost runs it then reads `None`) |
+| `--info_sharing` | `False` | With `communication`: agents only share information. Without it, they negotiate |
+| `--num_iter` | `3` | Negotiation loops per agent pair (N-1 LLM exchanges). Must be >= 2 |
+| `--model_name` | `gemini-2.5-flash` | Gemini model (see [LLM Configuration](#llm-configuration)) |
+| `--thinking_budget` | `0` | Gemini thinking budget; 0 disables thinking |
+| `--fix_forecast_tool` | `False` | Forecast tool fits a trend to the last 30 demand values instead of returning the last observed demand |
+| `--fix_tentative_decisions` | `False` | All agent pairs and final prompts see the real tentative decisions (by default, all but the first pair see 0) |
+| `--fix_agreement_wording` | `False` | In bullwhip negotiations, the agreement prompt says "the bullwhip effect" instead of "the global costs" |
 | `--num_agents` | `3` | Number of agents in supply chain |
 | `--episode_length` | `200` | Steps per episode |
-| `--use_eval` | `True` | Enable evaluation mode |
-| `--experiment_name` | `check` | Name used to label log files |
-| `--log_file` | auto | Override log file path (default: `run_logs/<experiment_name>-<timestamp>.log`) |
+| `--experiment_name` | `check` | Name used to label log files and results |
+| `--log_file` | auto | Override log file path (default: `run_logs/<experiment_name>-<timestamp>.log`); the run stops if the file already exists |
 
-### Environment Parameters (in `envs/serial.py`)
+The three `--fix_*` options are off by default, so the default settings run the original code.
+
+### Environment Parameters (`LEAD_TIME` and `FIXED_COST` in `envs/serial.py`, costs in `train_env.py`)
 
 | Parameter | Value | Description |
 |-----------|-------|-------------|
@@ -177,6 +179,7 @@ Key parameters in `config.py`:
 | `H[i]` | `1` | Holding cost per unit |
 | `B[i]` | `1` | Backlog cost per unit |
 | `C[i]` | `1` | Ordering cost per unit |
+| `F_C` | `1` | Fixed ordering cost. It is stated in the prompts but not charged (`FIXED_COST = False`), as in the original code |
 
 ## Consensus-Seeking Frameworks
 
@@ -186,26 +189,30 @@ This implementation provides five LLM-based frameworks with increasing sophistic
 |-----------|-------------|
 | **Standalone LLM** | Each agent makes independent decisions based on local observations |
 | **LLM + Tool** | Agents use forecasting tools (demand prediction or EOQ) |
-| **Information Sharing** | Agents exchange observations with immediate neighbors |
-| **Info Sharing + Tool** | Combines tool outputs with neighbor information |
-| **Negotiation + Tool** | Agents negotiate with neighbors over tool-based proposals |
+| **Information Sharing** | Agents exchange observations with immediate neighbours |
+| **Info Sharing + Tool** | Combines tool outputs with neighbour information |
+| **Negotiation + Tool** | Agents negotiate with neighbours over tool-based proposals |
 
-The negotiation framework uses [LangGraph](https://langchain-ai.github.io/langgraph/) for multi-agent orchestration.
+The communication frameworks (information sharing and negotiation) use [LangGraph](https://langchain-ai.github.io/langgraph/) for multi-agent orchestration.
 
 ### Experiment Configuration
 
 The objective (costs vs. bullwhip) is set via the `--bullwhip` CLI flag (see [Example Commands](#example-commands)).
 
-The remaining experiment settings are hardcoded as module-level globals at the top of `runners/separated/convo_runner.py` and must be edited directly before running:
+The experiments of the paper map to these options (add `--bullwhip` for the bullwhip versions):
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `agent_types` | `["heuristic_with_tool"]` | List of heuristic variants to run. `"heuristic"` uses the pure (s, S) policy; `"heuristic_with_tool"` uses EOQ (bullwhip objective) or demand forecasting (costs objective). Both entries can be included to run both variants back-to-back. |
-| `use_tool_llm` | `True` | Whether LLM agents use a forecasting tool (demand prediction or EOQ). Set to `False` for the tool-free framework variants. |
-| `communication_boolean` | `True` | Whether agents communicate with neighbours. Set to `False` for the standalone LLM baseline. |
-| `num_iter` | `3` | Number of back-and-forth conversation turns between neighbouring agents. |
-| `share_tentative_decision_during_convo` | `True` | Whether agents share their tentative order decision before the conversation starts. Was kept `True` in all paper experiments. |
-| `prev_demand_obs` | `30` | Number of historical demand observations passed to the tool. Must be greater than 10 to avoid bullwhip values above 1. |
+| Paper experiment | Options |
+|------------------|---------|
+| Restocking policy (S,s) = (100,60) | `--algorithm_name heuristic_ss` |
+| Demand forecasting tool / EOQ tool | `--algorithm_name heuristic` |
+| Chen et al. (2000) | `--algorithm_name heuristic_chen --bullwhip` |
+| Standalone LLM | `--algorithm_name llm` |
+| Standalone LLM + tool | `--algorithm_name llm --use_tool` |
+| LLM with information sharing | `--algorithm_name communication --info_sharing` |
+| Information sharing + tool | `--algorithm_name communication --info_sharing --use_tool` |
+| Negotiation + tool | `--algorithm_name communication --use_tool` |
+
+All runs use the demand sequence `test_data/test_demand_merton/13.txt`. The number of past demand observations passed to the agents and tools (`prev_demand_obs = 30`) is set at the top of `runners/separated/convo_runner.py`.
 
 ## Metrics
 
@@ -217,6 +224,7 @@ Coefficient of variation of orders at each echelon:
 ```
 BW_i = σ(orders) / μ(orders)
 ```
+The reported bullwhip effect is the product of BW_i over all agents.
 
 ## Supply Chain Environment
 
@@ -229,7 +237,7 @@ The simulation models a **3-tier serial supply chain**:
 
 - **Demand flows upstream** (customer → retailer → distributor → manufacturer)
 - **Products flow downstream** (manufacturer → distributor → retailer → customer)
-- **Partial observability**: Each agent only sees its local state and immediate neighbors
+- **Partial observability**: Each agent only sees its local state and immediate neighbours
 
 ## Results
 
@@ -240,40 +248,81 @@ Our experiments show that:
 
 See the paper for detailed experimental results and analysis.
 
-## Customization
+## Replication Runs
+
+Gemini 1.5 has been retired, so the experiments can no longer be run with the models used in the paper.
+The folder `replication_runs/` contains a re-run of all ten LLM experiments and the paper's four heuristic
+baselines (plus the forecast-tool baseline with `--fix_forecast_tool`) with **Mistral-Small-3.2-24B-Instruct**
+(81 runs, November–December 2026; temperature 0.1, 90 output tokens (256 in the `cap256` runs), 200 steps,
+demand sequence 13).
+
+| File | Content |
+|------|---------|
+| `<condition>.zip` | For each run: the run log (`<run>.log`, all prompts and answers) and its result file (`<run>_seed_results.txt`: global cost, bullwhip effect, model and options) |
+
+Run names have the form `<condition>_<experiment>_r<repeat>`, e.g. `asis_nego_cost_r1`.
+The heuristic baselines are deterministic and were run once each: `heur_ss` ((S,s) policy), `heur_forecast_asis` and `heur_forecast_fixA` (forecast tool, original and with `--fix_forecast_tool`), `heur_eoq_bw` (EOQ tool) and `heur_chen_bw` (Chen et al. 2000).
+
+| Condition | Options | Runs |
+|-----------|---------|------|
+| `asis` | none (original code) | 32 |
+| `fixA` | `--fix_forecast_tool` | 3 |
+| `fixB` | `--fix_tentative_decisions` | 8 |
+| `fixAB` | `--fix_forecast_tool --fix_tentative_decisions` | 30 |
+| `fixC` | `--fix_agreement_wording` | 1 |
+| `cap256` | 256 instead of 90 output tokens | 2 |
+| `heur` | heuristic baselines | 5 |
+
+Each fix only acts where it applies (`--fix_forecast_tool` with the forecast tool, `--fix_tentative_decisions` in information sharing and negotiation, `--fix_agreement_wording` in bullwhip negotiations); in the other experiments, `fixA`/`fixB`/`fixAB` runs use the original code.
+
+| Experiment | Paper experiment |
+|------------|------------------|
+| `llm_cost` / `llm_bw` | Standalone LLM |
+| `llm_tool_cost` / `llm_tool_bw` | Standalone LLM + tool |
+| `info_cost` / `info_bw` | LLM with information sharing |
+| `info_tool_cost` / `info_tool_bw` | Information sharing + tool |
+| `nego_cost` / `nego_bw` | Negotiation + tool |
+
+`_cost` runs minimise global costs, `_bw` runs minimise the bullwhip effect.
+
+For the replication, the model connection was adapted so that Mistral could be called through an
+OpenAI-compatible API instead of Gemini, and an option was added to set the output token limit
+(used for the `cap256` runs). Prompts, environment, tools and evaluation are identical to the code
+in this repository. The logs therefore differ in two details: the token count is labelled
+`tokens prompt` instead of `openai tokens prompt`, and answers cut at the token limit are marked with
+`TRUNCATED response`. In 56 runs, the logs
+also contain retry messages from the API (rate limits, timeouts, server and connection errors), in which
+identifying details such as the API key have been replaced with `<redacted>`. Two options were added during the replication, so the result files of the earlier runs
+(72 of 81) do not contain `fix_agreement_wording` and `max_output_tokens`; these runs used the
+defaults (off and 90).
+
+## Customisation
 
 ### Using a Different Supply Chain Topology
 
-1. Create your environment file based on `envs/template.py`
+1. Create your environment file based on `envs/serial.py`
 2. Import it in `envs/env_wrappers.py`:
    ```python
    from envs.your_env import Env
    ```
-3. Update `--num_agents` in `config.py` to match your environment
+3. Set `--num_agents` to match your environment
 
 ### LLM Configuration
 
-The framework uses **Google Gemini** (`gemini-1.5-flash`, `gemini-1.5-pro`). Configure the model in `algorithms/LlmSimpleAgent.py`.
-The paper experiments use a temperature of 0.1, which keeps outputs
-near-deterministic while still allowing an agent to re-query when the LLM
-returns an incorrectly formatted response.
+The framework uses **Google Gemini** via the `google-genai` SDK. The paper used `gemini-1.5-flash` and `gemini-1.5-pro`, which Google has retired; choose the model with `--model_name` (default `gemini-2.5-flash`).
+As in the paper, answers use a temperature of 0.1 and at most 90 output tokens. Models that cannot disable thinking (e.g. `gemini-2.5-pro`) do not fit in 90 tokens and are not supported.
 
-## Docker Support
+**Note:** current Gemini models (tested: `gemini-2.5-flash`) often explain their answer instead of returning only a number. Many answers are then cut off at 90 tokens, and the code takes the first number in an answer as the order, which can be an unrelated number from the explanation. Check the `response after answer` lines in the run log before interpreting results.
 
-Build and run with Docker:
+As in the original code, failed API calls are retried: an agent's own decision (standalone or tentative) falls back to an order of 0 after 10 failed attempts, and most conversation calls retry until they succeed; an API error during the follow-up questions in the agreement stage stops the run. If a run stalls or agents order 0, check the run log (e.g. for a wrong model name or API key).
 
-```bash
-docker build -t llm-supply-chain .
-docker run -it --env-file .env llm-supply-chain
-```
-
-## License
+## Licence
 
 The **code** in this repository is licensed under the [MIT License](LICENSE).
 
 The accompanying **paper** is © 2025 The Author(s), published open access under the
 [Creative Commons Attribution 4.0 International License (CC BY 4.0)](http://creativecommons.org/licenses/by/4.0/)
-by Taylor & Francis. The CC BY 4.0 license covers the article text and figures, not the code.
+by Taylor & Francis. The CC BY 4.0 licence covers the article text and figures, not the code.
 
 ## Citation
 
@@ -300,4 +349,4 @@ If you use this code in your research, please cite:
 
 ## Contact
 
-For questions about this code, please open an issue or contact the authors.
+For questions about this code, please contact the corresponding author.

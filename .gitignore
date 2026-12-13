@@ -1,12 +1,11 @@
-wandb/
 venv/
+.venv/
 __pycache__/
 *.pyc
 *.pyo
 .env
-app.log
 run_logs/
-
+results/
 
 # SSH keys and credentials
 id_rsa
