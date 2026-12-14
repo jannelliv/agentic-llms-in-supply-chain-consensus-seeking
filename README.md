@@ -1,4 +1,4 @@
-![LLM_banner (1)](https://github.com/jannelliv/llm-powered-agent-network/assets/47212405/d84528b6-ba0b-45d5-bb67-58b21387c9c9)
+![Autonomous supply chain LLM agents using tools and communication](assets/banner.png)
 
 # Agentic LLMs in the Supply Chain: Towards Autonomous Multi-Agent Consensus-Seeking
 
