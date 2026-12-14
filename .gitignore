@@ -16,3 +16,4 @@ id_ed25519.*
 key-file
 key-file.*
 *.key
+.DS_Store

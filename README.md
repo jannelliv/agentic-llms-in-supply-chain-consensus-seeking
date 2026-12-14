@@ -144,6 +144,10 @@ agentic-llms-in-supply-chain-consensus-seeking/
 ├── requirements.txt          # Python dependencies
 ├── test_data/
 │   └── test_demand_merton/   # Pre-generated Merton demand sequences (run 13 is used)
+├── paper_runs/               # Gemini 1.5 Flash and Pro logs behind the paper's results
+├── replication_runs/
+│   ├── mistral/              # Mistral-Small-3.2 replication (see Replication Runs)
+│   └── gemini3/              # Gemini 3.5 Flash / 3.1 Flash-Lite cost runs
 ├── run_logs/                 # Run logs (created on first run)
 └── results/                  # seed_results.txt per experiment (created on first run)
 ```
@@ -251,7 +255,7 @@ See the paper for detailed experimental results and analysis.
 ## Replication Runs
 
 Gemini 1.5 has been retired, so the experiments can no longer be run with the models used in the paper.
-The folder `replication_runs/` contains a re-run of all ten LLM experiments and the paper's four heuristic
+The folder `replication_runs/mistral/` contains a re-run of all ten LLM experiments and the paper's four heuristic
 baselines (plus the forecast-tool baseline with `--fix_forecast_tool`) with **Mistral-Small-3.2-24B-Instruct**
 (81 runs, November–December 2026; temperature 0.1, 90 output tokens (256 in the `cap256` runs), 200 steps,
 demand sequence 13).
@@ -295,6 +299,27 @@ also contain retry messages from the API (rate limits, timeouts, server and conn
 identifying details such as the API key have been replaced with `<redacted>`. Two options were added during the replication, so the result files of the earlier runs
 (72 of 81) do not contain `fix_agreement_wording` and `max_output_tokens`; these runs used the
 defaults (off and 90).
+
+### Gemini 3.x runs (September 2026)
+
+`replication_runs/gemini3/gemini35flash_31flashlite_cost_seed42.zip` contains one run of each of the
+five cost experiments with **Gemini 3.5 Flash** and **Gemini 3.1 Flash-Lite** (thinking disabled,
+temperature 0.1, seed 42, output limit 1024 tokens, 200 steps). Each log contains all prompts and answers; its last lines report the global cost and
+the bullwhip effect.
+
+With both models, negotiation + tool gives the lowest global cost, as in the Gemini 1.5 Flash runs.
+
+### Original paper runs (Gemini 1.5 Flash and Pro)
+
+`paper_runs/` contains the Gemini 1.5 run logs behind the paper's results, one folder per run:
+
+| Folder | Content |
+|--------|---------|
+| `paper_appendix4_table1_costs_flash_logs/` | Cost runs (Appendix 4): standalone LLM, standalone LLM + tool, information sharing, information sharing + tool, negotiation + tool |
+| `paper_table2_bullwhip_flash_logs/` | Bullwhip runs (Table 2), same five frameworks |
+| `pro_runs/` | Gemini 1.5 Pro cost runs (Appendix 4) and bullwhip runs (Table 2) |
+
+Each folder contains the run's `output.log`; its last lines report the global cost and the bullwhip effect.
 
 ## Customisation
 
